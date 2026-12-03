@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MFRM - bEast District Commission Tool</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            margin: 0;
+            padding: 20px;
+            color: #222;
+        }
+
+        .header {
+            background-color: #ed1c24;
+            color: white;
+            text-align: center;
+            padding: 18px;
+            border: 2px solid black;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        .calculator-layout {
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr) 280px;
+            gap: 24px;
+            max-width: 1500px;
+            margin: 0 auto;
+            align-items: start;
+        }
+
+        .main-content,
+        .selection-panel,
+        .options-panel {
+            min-width: 0;
+        }
+
+        .selection-panel,
+        .input-panel,
+        .options-panel {
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .selection-panel h2,
+        .options-panel h2 {
+            margin-top: 0;
+            margin-bottom: 18px;
+            font-size: 20px;
+        }
+
+        .input-panel {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #aaa;
+            border-radius: 5px;
+            font-size: 16px;
+            margin-bottom: 16px;
+            background-color: white;
+        }
+
+        input[type="checkbox"],
+        input[type="radio"] {
+            margin-right: 8px;
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 18px;
+        }
+
+        .toggle-label input {
+            width: auto;
+            margin: 0 9px 0 0;
+        }
+
+        .selection-controls {
+            display: none;
+            border-top: 1px solid #ddd;
+            padding-top: 18px;
+        }
+
+        .selection-controls.active {
+            display: block;
+        }
+
+        .selection-controls label {
+            font-size: 14px;
+        }
+
+        .selection-controls select {
+            margin-bottom: 14px;
+        }
+
+        .selected-product {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 12px;
+            margin-top: 4px;
+            font-size: 14px;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .selected-product.visible {
+            display: block;
+        }
+
+        .selected-product strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .selected-product .product-cost {
+            font-weight: bold;
+            color: #188038;
+            margin-top: 5px;
+        }
+
+        .input-panel label {
+            font-size: 18px;
+        }
+
+        #cost {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .options-panel h2 {
+            border-bottom: 2px solid #ed1c24;
+            padding-bottom: 10px;
+        }
+
+        .option-group {
+            margin-bottom: 24px;
+        }
+
+        .option-group h3 {
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .option-item {
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .option-item label {
+            display: inline;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        #results {
+            width: 100%;
+        }
+
+        .tier {
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 15px;
+        }
+
+        .tier h2,
+        .tier h3 {
+            margin-top: 0;
+        }
+
+        .tier-10 {
+            border-left: 6px solid #777;
+        }
+
+        .tier-14 {
+            border-left: 6px solid #e5a000;
+        }
+
+        .tier-18 {
+            border-left: 6px solid #188038;
+        }
+
+        @media (max-width: 1050px) {
+            .calculator-layout {
+                grid-template-columns: 240px minmax(0, 1fr);
+            }
+
+            .options-panel {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 700px) {
+            body {
+                padding: 10px;
+            }
+
+            .calculator-layout {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .options-panel {
+                grid-column: auto;
+            }
+
+            .header h1 {
+                font-size: 21px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="header">
+        <h1>MFRM - bEast District Commission Tool</h1>
+    </header>
+
+    <div class="calculator-layout">
+
+        <!-- LEFT: STORED PRODUCT SELECTION -->
+        <aside class="selection-panel">
+
+            <h2>Product Selection</h2>
+
+            <label class="toggle-label" for="storedMattressToggle">
+                <input
+                    type="checkbox"
+                    id="storedMattressToggle"
+                >
+                Add Stored Mattress Cost
+            </label>
+
+            <div class="selection-controls" id="mattressSelectionControls">
+
+                <label for="brandSelect">Brand</label>
+                <select id="brandSelect">
+                    <option value="">Select a brand</option>
+                    <option value="Sleepy">Sleepy</option>
+                    <option value="Sealy">Sealy</option>
+                    <option value="DreamCloud">DreamCloud</option>
+                    <option value="Tempur">Tempur</option>
+                </select>
+
+                <label for="productSelect">Product</label>
+                <select id="productSelect" disabled>
+                    <option value="">Select a product</option>
+                </select>
+
+                <label for="sizeSelect">Size</label>
+                <select id="sizeSelect" disabled>
+                    <option value="">Select a size</option>
+                    <option value="Twin">Twin</option>
+                    <option value="Twin XL">Twin XL</option>
+                    <option value="Full">Full</option>
+                    <option value="Queen">Queen</option>
+                    <option value="King">King</option>
+                    <option value="California King">California King</option>
+                </select>
+
+                <div
+                    class="selected-product"
+                    id="selectedProductDisplay"
+                    aria-live="polite"
+                >
+                    <strong>Selected Product</strong>
+                    <div id="selectedProductDetails"></div>
+                    <div class="product-cost" id="selectedProductCost"></div>
+                </div>
+
+            </div>
+
+        </aside>
+
+
+        <!-- CENTER: COMMISSION CALCULATOR -->
+        <main class="main-content">
+
+            <section class="input-panel">
+
+                <label for="cost">Mattress Cost ($)</label>
+
+                <input
+                    type="number"
+                    id="cost"
+                    placeholder="Enter mattress cost"
+                    min="0"
+                    step="0.01"
+                >
+
+            </section>
+
+            <div id="results"></div>
+
+        </main>
+
+
+        <!-- RIGHT: SALE OPTIONS -->
+        <aside class="options-panel">
+
+            <h2>Sale Options</h2>
+
+            <div class="option-group">
+
+                <h3>Additional Products & Services</h3>
+
+                <div class="option-item">
+                    <input
+                        type="checkbox"
+                        id="firmCare"
+                    >
+                    <label for="firmCare">
+                        Add FirmCare
+                        <br>
+                        (+$48.40 cost / +$25 commission)
+                    </label>
+                </div>
+
+            </div>
+
+
+            <div class="option-group">
+
+                <h3>Delivery</h3>
+
+                <div class="option-item">
+                    <input
+                        type="radio"
+                        id="freeDelivery"
+                        name="delivery"
+                        value="free"
+                    >
+                    <label for="freeDelivery">
+                        Free Delivery
+                        <br>
+                        (+$43.50 cost)
+                    </label>
+                </div>
+
+                <div class="option-item">
+                    <input
+                        type="radio"
+                        id="paidDelivery"
+                        name="delivery"
+                        value="paid"
+                    >
+                    <label for="paidDelivery">
+                        Paid Standard Delivery
+                        <br>
+                        (+$43.50 cost / $109.99 charged)
+                    </label>
+                </div>
+
+                <div class="option-item">
+                    <input
+                        type="radio"
+                        id="noDelivery"
+                        name="delivery"
+                        value="none"
+                        checked
+                    >
+                    <label for="noDelivery">
+                        No Delivery Adjustment
+                    </label>
+                </div>
+
+            </div>
+
+        </aside>
+
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- STORED MATTRESS DATABASE                  -->
+    <!-- ========================================= -->
+
+    <script>
+
+    const mattressCosts = {
+
+        "Sleepy": {
+
+            "Luna Euro Top": {
+                "Queen": 453
+            },
+
+            "memory foam medium 10\"": {
+                "Queen": 284.19
+            },
+
+            "Skye Hybrid": {
+                "Queen": 453
+            }
+
+        },
+
+        "DreamCloud": {
+
+            "PressureSmart Firm": {
+                "Queen": 453
+            }
+
+        },
+
+        "Tempur": {
+
+            "LuxeBreeze Medium": {
+                "Queen": 453
+            }
+
+        },
+
+        "Sealy": {
+
+            "Elite - High Point": {
+                "Queen": 453
+            }
+
+        }
+
+    };
+
+
+    // =========================================
+    // COMMISSION CALCULATOR
+    // =========================================
+
+    const costInput = document.getElementById("cost");
+    const results = document.getElementById("results");
+
+    const firmCareInput = document.getElementById("firmCare");
+    const freeDeliveryInput = document.getElementById("freeDelivery");
+    const paidDeliveryInput = document.getElementById("paidDelivery");
+    const noDeliveryInput = document.getElementById("noDelivery");
+
+    // Stored mattress selection elements
+    const storedMattressToggle = document.getElementById("storedMattressToggle");
+    const mattressSelectionControls = document.getElementById("mattressSelectionControls");
+
+    const brandSelect = document.getElementById("brandSelect");
+    const productSelect = document.getElementById("productSelect");
+    const sizeSelect = document.getElementById("sizeSelect");
+
+    const selectedProductDisplay = document.getElementById("selectedProductDisplay");
+    const selectedProductDetails = document.getElementById("selectedProductDetails");
+    const selectedProductCost = document.getElementById("selectedProductCost");
+
+
+    // Format currency
+    function money(value) {
+
+        return value.toLocaleString("en-US", {
+            style: "currency",
+            currency: "USD"
+        });
+
+    }
+
+
+    // Calculate minimum selling price for a margin
+    function priceAtMargin(cost, margin) {
+
+        return Math.ceil(
+            (cost / (1 - margin)) * 100 - 1e-9
+        ) / 100;
+
+    }
+
+
+    function priceBelowMargin(cost, margin) {
+
+        return priceAtMargin(cost, margin) - 0.01;
+
+    }
+
+
+    function commission(cost, price, rate) {
+
+        return (price - cost) * rate;
+
+    }
+
+
+    // Populate product dropdown based on selected brand
+    function populateProducts() {
+
+        const brand = brandSelect.value;
+
+        productSelect.innerHTML = '<option value="">Select a product</option>';
+
+        sizeSelect.value = "";
+        sizeSelect.disabled = true;
+
+        selectedProductDisplay.classList.remove("visible");
+
+        if (!brand || !mattressCosts[brand]) {
+
+            productSelect.disabled = true;
+            return;
+
+        }
+
+        const products = Object.keys(mattressCosts[brand]);
+
+        products.forEach(product => {
+
+            const option = document.createElement("option");
+
+            option.value = product;
+            option.textContent = product;
+
+            productSelect.appendChild(option);
+
+        });
+
+        productSelect.disabled = false;
+
+    }
+
+
+    // Enable size selection after product selection
+    function enableSizes() {
+
+        sizeSelect.value = "";
+
+        sizeSelect.disabled = !productSelect.value;
+
+        selectedProductDisplay.classList.remove("visible");
+
+    }
+
+
+    // Retrieve selected product cost
+    function getStoredMattressCost(brand, product, size) {
+
+        const productData = mattressCosts[brand]?.[product];
+
+        if (!productData) {
+            return null;
+        }
+
+        const cost = productData[size];
+
+        if (cost === undefined || cost === null) {
+            return null;
+        }
+
+        return Number(cost);
+
+    }
+
+
+    // Apply selected product to calculator
+    function applyStoredMattress() {
+
+        const brand = brandSelect.value;
+        const product = productSelect.value;
+        const size = sizeSelect.value;
+
+        if (!brand || !product || !size) {
+
+            selectedProductDisplay.classList.remove("visible");
+            return;
+
+        }
+
+        const cost = getStoredMattressCost(brand, product, size);
+
+        selectedProductDisplay.classList.add("visible");
+
+        selectedProductDetails.textContent =
+            `${brand} ${product} - ${size}`;
+
+        if (cost === null || !Number.isFinite(cost)) {
+
+            selectedProductCost.textContent =
+                "No stored cost available for this size.";
+
+            return;
+
+        }
+
+        costInput.value = cost.toFixed(2);
+
+        selectedProductCost.textContent =
+            `Stored Cost: ${money(cost)}`;
+
+        calculate();
+
+    }
+
+
+    // Show or hide stored mattress controls
+    storedMattressToggle.addEventListener("change", function () {
+
+        mattressSelectionControls.classList.toggle(
+            "active",
+            storedMattressToggle.checked
+        );
+
+        if (!storedMattressToggle.checked) {
+
+            brandSelect.value = "";
+
+            productSelect.innerHTML =
+                '<option value="">Select a product</option>';
+
+            productSelect.disabled = true;
+
+            sizeSelect.value = "";
+            sizeSelect.disabled = true;
+
+            selectedProductDisplay.classList.remove("visible");
+
+        }
+
+    });
+
+
+    // Dropdown event listeners
+    brandSelect.addEventListener("change", populateProducts);
+
+    productSelect.addEventListener("change", enableSizes);
+
+    sizeSelect.addEventListener("change", applyStoredMattress);
+
+
+    // =========================================
+    // MAIN COMMISSION CALCULATOR
+    // =========================================
+
+    function calculate() {
+
+        const cost = Number(costInput.value);
+
+        if (!costInput.value || !Number.isFinite(cost) || cost <= 0) {
+
+            results.innerHTML = "";
+            return;
+
+        }
+
+        let adjustedCost = cost;
+
+        let commissionBonus = 0;
+
+
+        // FirmCare
+        if (firmCareInput.checked) {
+
+            adjustedCost += 48.40;
+
+            commissionBonus += 25;
+
+        }
+
+
+        // Delivery
+        if (freeDeliveryInput.checked) {
+
+            adjustedCost += 43.50;
+
+        } else if (paidDeliveryInput.checked) {
+
+            adjustedCost += 43.50 - 109.99;
+
+        }
+
+
+        adjustedCost = Math.max(0, adjustedCost);
+
+
+        // Commission pricing tiers
+        const price10 = priceBelowMargin(adjustedCost, 0.43);
+
+        const price14Min = priceAtMargin(adjustedCost, 0.43);
+
+        const price14Max = priceBelowMargin(adjustedCost, 0.475);
+
+        const price18 = priceAtMargin(adjustedCost, 0.475);
+
+
+        // Commission calculations
+        const commission10 =
+            commission(adjustedCost, price10, 0.10) + commissionBonus;
+
+        const commission14Min =
+            commission(adjustedCost, price14Min, 0.14) + commissionBonus;
+
+        const commission14Max =
+            commission(adjustedCost, price14Max, 0.14) + commissionBonus;
+
+        const commission18 =
+            commission(adjustedCost, price18, 0.18) + commissionBonus;
+
+
+        // Display results
+        results.innerHTML = `
+
+            <div class="tier tier-10">
+
+                <h2>10% Commission Tier</h2>
+
+                <p>
+                    <strong>Minimum Selling Price:</strong>
+                    ${money(price10)}
+                </p>
+
+                <p>
+                    <strong>Commission:</strong>
+                    ${money(commission10)}
+                </p>
+
+            </div>
+
+
+            <div class="tier tier-14">
+
+                <h2>14% Commission Tier</h2>
+
+                <p>
+                    <strong>Minimum Selling Price:</strong>
+                    ${money(price14Min)}
+                </p>
+
+                <p>
+                    <strong>Maximum Selling Price:</strong>
+                    ${money(price14Max)}
+                </p>
+
+                <p>
+                    <strong>Commission Range:</strong>
+                    ${money(commission14Min)} - ${money(commission14Max)}
+                </p>
+
+            </div>
+
+
+            <div class="tier tier-18">
+
+                <h2>18% Commission Tier</h2>
+
+                <p>
+                    <strong>Minimum Selling Price:</strong>
+                    ${money(price18)}
+                </p>
+
+                <p>
+                    <strong>Commission:</strong>
+                    ${money(commission18)}
+                </p>
+
+            </div>
+
+
+            <div class="tier">
+
+                <h3>Adjusted Mattress Cost</h3>
+
+                <p>${money(adjustedCost)}</p>
+
+            </div>
+
+        `;
+
+    }
+
+
+    // =========================================
+    // CALCULATOR EVENT LISTENERS
+    // =========================================
+
+    costInput.addEventListener("input", calculate);
+
+    firmCareInput.addEventListener("change", calculate);
+
+    freeDeliveryInput.addEventListener("change", calculate);
+
+    paidDeliveryInput.addEventListener("change", calculate);
+
+    noDeliveryInput.addEventListener("change", calculate);
+
+    </script>
+
+</body>
+</html>
